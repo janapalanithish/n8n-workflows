@@ -1,0 +1,955 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.message.voice?.file_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              },
+              "id": "337f4607-72c3-4248-afa0-17d4ef3ca1f7"
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "23ac9c01-4c4d-4af3-9748-444d0e231f57",
+      "name": "Is Voice Message",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        272,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.voice.file_id }}",
+        "additionalFields": {
+          "mimeType": "audio/ogg"
+        }
+      },
+      "id": "f3359950-d5b7-4deb-9e8d-91c8f38f21cf",
+      "name": "Download Voice",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        496,
+        0
+      ],
+      "webhookId": "26a3e7ce-452d-496b-8cd8-d64c0ad1b0cc",
+      "credentials": {
+        "telegramApi": {
+          "id": "D862jUwq7smvOYFZ",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "models/gemini-2.5-flash",
+          "cachedResultName": "Gemini 2.5 Flash"
+        },
+        "inputType": "binary",
+        "options": {}
+      },
+      "id": "5b5c6f4f-6d56-4552-bb06-8a6ab106265e",
+      "name": "Transcribe Voice",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        0
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "dLaQtgxYvMTHaHKR",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "v1",
+              "name": "text",
+              "value": "={{ $json.content.parts[0].text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "85e5bf65-635d-4116-9aa5-1a9ba4315876",
+      "name": "Voice Text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        944,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.text.toLowerCase() }}",
+                    "rightValue": "\\b(delete|remove)\\b",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  },
+                  {
+                    "leftValue": "={{ $json.text }}",
+                    "rightValue": "task",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Delete task"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.text }}",
+                    "rightValue": "task",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Create task"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "fallbackOutput": "extra",
+          "ignoreCase": true,
+          "renameFallbackOutput": "Question"
+        }
+      },
+      "id": "6a6e16cb-aec5-48ee-93d7-45e11bd91a1d",
+      "name": "Route By Intent",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1168,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1",
+              "name": "title",
+              "value": "={{ $json.text.replace(/\\b(please|can you|delete|remove|the|my|tasks?|named|called|titled|with|title|from ticktick)\\b/gi, \" \").replace(/[\"'“”:.,!?]/g, \" \").replace(/\\s+/g, \" \").trim() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6fae8b79-294f-4d22-88ee-d26f56a56c43",
+      "name": "Extract Delete Title",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        800,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.ticktick.com/open/v1/project",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "options": {}
+      },
+      "id": "7a201ae6-bf45-4154-a4b3-8bf1ff68f81c",
+      "name": "Get Projects",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1024,
+        384
+      ],
+      "credentials": {
+        "oAuth2Api": {
+          "id": "vX58c4Oh4UtPIQ87",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Inbox is not returned by the project list, so add it first\nconst ids = ['inbox133110492'];\nfor (const item of $input.all()) {\n  const id = item.json.id;\n  if (id && !ids.includes(id)) ids.push(id);\n}\nreturn ids.map(projectId => ({ json: { projectId } }));"
+      },
+      "id": "c9414b88-de64-47a9-ac4d-6d7db51b9866",
+      "name": "Build Project List",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.ticktick.com/open/v1/project/{{ $json.projectId }}/data",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "options": {}
+      },
+      "id": "1655d36f-6017-4ec2-9aaf-4388e400f6c4",
+      "name": "Get Project Tasks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1472,
+        384
+      ],
+      "credentials": {
+        "oAuth2Api": {
+          "id": "vX58c4Oh4UtPIQ87",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const norm = s => String(s || '').toLowerCase().replace(/\\s+/g, ' ').trim();\nconst wanted = norm($('Extract Delete Title').first().json.title);\nconst tasks = $input.all().flatMap(i => i.json.tasks || []);\n// Exact title match first; otherwise accept a single partial match\nlet matches = wanted ? tasks.filter(t => norm(t.title) === wanted) : [];\nlet candidates = [];\nif (!matches.length && wanted) {\n  const partial = tasks.filter(t => norm(t.title).includes(wanted));\n  if (partial.length === 1) matches = partial;\n  else candidates = partial.map(t => t.title).slice(0, 10);\n}\nif (!matches.length) {\n  return [{ json: { found: false, wanted, candidates: candidates.join(', ') } }];\n}\nreturn matches.map(t => ({ json: { found: true, id: t.id, projectId: t.projectId, title: t.title } }));"
+      },
+      "id": "c48475f0-646b-47e8-9ead-49dea3aff37a",
+      "name": "Find Matching Tasks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1696,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.found }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "940bf748-e56c-402d-b606-b59e9b66af88",
+      "name": "Task Found",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1920,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "=https://api.ticktick.com/open/v1/project/{{ $json.projectId }}/task/{{ $json.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "options": {}
+      },
+      "id": "5888863f-1cbb-4118-b102-c4d2c4972286",
+      "name": "Delete TickTick Task",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2144,
+        288
+      ],
+      "credentials": {
+        "oAuth2Api": {
+          "id": "vX58c4Oh4UtPIQ87",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "=Deleted from TickTick: {{ $('Find Matching Tasks').item.json.title }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "3a49d2d0-6751-4c2b-aba0-408251da6e28",
+      "name": "Send Delete Confirmation",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2368,
+        288
+      ],
+      "webhookId": "63259f58-cdb4-426a-b336-9b76621d22d1",
+      "credentials": {
+        "telegramApi": {
+          "id": "D862jUwq7smvOYFZ",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "={{ $json.candidates ? \"Several tasks match \\\"\" + $json.wanted + \"\\\": \" + $json.candidates + \". Send the full title to delete one.\" : \"No TickTick task titled \\\"\" + $json.wanted + \"\\\" was found.\" }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "e117c1a1-8e5f-4e4f-9f16-36a0d782e087",
+      "name": "Send Not Found",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2144,
+        480
+      ],
+      "webhookId": "f8380536-9b5c-42a7-aa17-19fcb45918bf",
+      "credentials": {
+        "telegramApi": {
+          "id": "D862jUwq7smvOYFZ",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=You turn a short task or reminder message into a calendar event. The current date and time is {{ $now.setZone('Asia/Kolkata').toISO() }} (timezone Asia/Kolkata, UTC+05:30). Resolve relative dates like \"tomorrow\" or \"next Monday\" from that. Reply with JSON only, exactly: {\"title\": string, \"start\": string, \"end\": string, \"projectId\": string, \"description\": string}. projectId: the project ID if the message mentions one (e.g. \"Project ID abc123\" gives \"abc123\"), otherwise an empty string. Treat misspellings like \"tody\" as \"today\". title: a short, clear event title. start and end: ISO 8601 with the +05:30 offset, e.g. 2026-11-27T15:00:00+05:30. If no time is given use 09:00. If no end or duration is given, end is 1 hour after start. If no date is given use today if the time is still ahead, otherwise tomorrow. description: the original message text."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "05be237b-9ffd-44a2-a29d-49631ca6596c",
+      "name": "Extract Event Details",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1168,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "options": {
+          "responseFormat": "text",
+          "temperature": 0
+        }
+      },
+      "id": "0c5b0c2c-2db4-4ed9-bf69-5ecdc3bc6291",
+      "name": "OpenRouter Extract Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        880,
+        128
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "id": "Vj0TAUubibowgHpm",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "p1",
+              "name": "title",
+              "value": "={{ JSON.parse($json.text.replace(/```(json)?/g, '').trim()).title }}",
+              "type": "string"
+            },
+            {
+              "id": "p2",
+              "name": "start",
+              "value": "={{ JSON.parse($json.text.replace(/```(json)?/g, '').trim()).start }}",
+              "type": "string"
+            },
+            {
+              "id": "p3",
+              "name": "end",
+              "value": "={{ JSON.parse($json.text.replace(/```(json)?/g, '').trim()).end }}",
+              "type": "string"
+            },
+            {
+              "id": "p4",
+              "name": "description",
+              "value": "={{ JSON.parse($json.text.replace(/```(json)?/g, '').trim()).description }}",
+              "type": "string"
+            },
+            {
+              "id": "p5",
+              "name": "projectId",
+              "value": "={{ JSON.parse($json.text.replace(/```(json)?/g, '').trim()).projectId || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f546a351-cd7d-4c3d-a3d3-ba7a03c03d88",
+      "name": "Parse Event Details",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        800,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.ticktick.com/open/v1/task",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify(Object.assign({ title: $json.title, content: $json.description, isAllDay: false, startDate: DateTime.fromISO($json.start).toUTC().toFormat(\"yyyy-MM-dd'T'HH:mm:ss'+0000'\"), dueDate: DateTime.fromISO($json.end).toUTC().toFormat(\"yyyy-MM-dd'T'HH:mm:ss'+0000'\"), timeZone: 'Asia/Kolkata' }, /^[0-9a-f]{24}$/i.test(String($json.projectId || '').trim()) ? { projectId: String($json.projectId).trim() } : {})) }}",
+        "options": {}
+      },
+      "id": "f0eb4927-8cb9-4a54-b186-a4e41d04f507",
+      "name": "Create TickTick Task",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1376,
+        192
+      ],
+      "credentials": {
+        "oAuth2Api": {
+          "id": "vX58c4Oh4UtPIQ87",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "=Task added to TickTick: {{ $('Parse Event Details').item.json.title }}\nWhen: {{ DateTime.fromISO($('Parse Event Details').item.json.start).setZone('Asia/Kolkata').toFormat('ccc, d LLL yyyy, h:mm a') }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "8234ccf9-f0d5-4e6e-a306-113cd0270325",
+      "name": "Send Confirmation",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1248,
+        0
+      ],
+      "webhookId": "6eb951f1-ae8a-47c3-91ac-5cba16fcc773",
+      "credentials": {
+        "telegramApi": {
+          "id": "D862jUwq7smvOYFZ",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a helpful personal assistant replying in a Telegram chat. Answer the user's question or doubt clearly and concisely in plain text (no markdown tables). Keep answers under 3000 characters."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "dd4a1dbf-e1db-4be2-9d1e-d50bcd390851",
+      "name": "Answer Question",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        800,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-6.2-sol",
+        "options": {
+          "maxTokens": 1000
+        }
+      },
+      "id": "806b89c8-f07e-4f4a-8bbf-afa843d6d8c1",
+      "name": "OpenRouter Answer Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        880,
+        320
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "id": "Vj0TAUubibowgHpm",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "18d51ee3-de9b-4617-85d6-a0a66c7f072c",
+      "name": "Send Answer",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1152,
+        96
+      ],
+      "webhookId": "f636f33a-3449-4307-95cb-2c9c3dc2cd05",
+      "credentials": {
+        "telegramApi": {
+          "id": "D862jUwq7smvOYFZ",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "t1",
+              "name": "text",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9c049374-dd49-4e2b-805a-109d02f487df",
+      "name": "Typed Text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        944,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "c54fa0d6-5093-4977-9c95-0289f764d127",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -32,
+        64
+      ],
+      "webhookId": "7bce56e1-ad06-496a-8a95-2e774b85aabd",
+      "credentials": {
+        "telegramApi": {
+          "id": "D862jUwq7smvOYFZ",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Is Voice Message": {
+      "main": [
+        [
+          {
+            "node": "Download Voice",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Typed Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Voice": {
+      "main": [
+        [
+          {
+            "node": "Transcribe Voice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe Voice": {
+      "main": [
+        [
+          {
+            "node": "Voice Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voice Text": {
+      "main": [
+        [
+          {
+            "node": "Route By Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route By Intent": {
+      "main": [
+        [
+          {
+            "node": "Extract Delete Title",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract Event Details",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Answer Question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Delete Title": {
+      "main": [
+        [
+          {
+            "node": "Get Projects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Projects": {
+      "main": [
+        [
+          {
+            "node": "Build Project List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Project List": {
+      "main": [
+        [
+          {
+            "node": "Get Project Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Project Tasks": {
+      "main": [
+        [
+          {
+            "node": "Find Matching Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Matching Tasks": {
+      "main": [
+        [
+          {
+            "node": "Task Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Task Found": {
+      "main": [
+        [
+          {
+            "node": "Delete TickTick Task",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete TickTick Task": {
+      "main": [
+        [
+          {
+            "node": "Send Delete Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Event Details": {
+      "main": [
+        [
+          {
+            "node": "Parse Event Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Extract Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Extract Event Details",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Event Details": {
+      "main": [
+        [
+          {
+            "node": "Create TickTick Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create TickTick Task": {
+      "main": [
+        [
+          {
+            "node": "Send Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer Question": {
+      "main": [
+        [
+          {
+            "node": "Send Answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Answer Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Answer Question",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Answer": {
+      "main": [
+        []
+      ]
+    },
+    "Typed Text": {
+      "main": [
+        [
+          {
+            "node": "Route By Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Is Voice Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "nodeGroups": [
+    {
+      "id": "4379faa8-9348-4125-b0ed-340d8b64fe2e",
+      "name": "Understand the message",
+      "nodeIds": [
+        "23ac9c01-4c4d-4af3-9748-444d0e231f57",
+        "f3359950-d5b7-4deb-9e8d-91c8f38f21cf",
+        "5b5c6f4f-6d56-4552-bb06-8a6ab106265e",
+        "85e5bf65-635d-4116-9aa5-1a9ba4315876",
+        "9c049374-dd49-4e2b-805a-109d02f487df",
+        "6a6e16cb-aec5-48ee-93d7-45e11bd91a1d"
+      ],
+      "description": "Turns a typed or spoken Telegram message into text, then routes it: delete task, create task, or a question"
+    },
+    {
+      "id": "439a4f4c-95b0-4974-a24f-5fb05c60f942",
+      "name": "Remove a task",
+      "nodeIds": [
+        "6fae8b79-294f-4d22-88ee-d26f56a56c43",
+        "7a201ae6-bf45-4154-a4b3-8bf1ff68f81c",
+        "c9414b88-de64-47a9-ac4d-6d7db51b9866",
+        "1655d36f-6017-4ec2-9aaf-4388e400f6c4",
+        "c48475f0-646b-47e8-9ead-49dea3aff37a",
+        "940bf748-e56c-402d-b606-b59e9b66af88",
+        "5888863f-1cbb-4118-b102-c4d2c4972286",
+        "3a49d2d0-6751-4c2b-aba0-408251da6e28",
+        "e117c1a1-8e5f-4e4f-9f16-36a0d782e087"
+      ],
+      "description": "Messages with delete and task: finds the task by title across all lists, deletes it, and replies in the same chat"
+    },
+    {
+      "id": "89f1af0e-dd93-4763-9e17-099ae0dba8e8",
+      "name": "Add task and confirm",
+      "nodeIds": [
+        "0c5b0c2c-2db4-4ed9-bf69-5ecdc3bc6291",
+        "05be237b-9ffd-44a2-a29d-49631ca6596c",
+        "f546a351-cd7d-4c3d-a3d3-ba7a03c03d88",
+        "f0eb4927-8cb9-4a54-b186-a4e41d04f507",
+        "8234ccf9-f0d5-4e6e-a306-113cd0270325"
+      ],
+      "description": "Works out the task title and due time, adds it to TickTick, then confirms in the same chat"
+    },
+    {
+      "id": "84eee2f4-af07-4b28-9bfa-27f1f5a454d9",
+      "name": "Answer the question",
+      "nodeIds": [
+        "806b89c8-f07e-4f4a-8bbf-afa843d6d8c1",
+        "dd4a1dbf-e1db-4be2-9d1e-d50bcd390851",
+        "18d51ee3-de9b-4617-85d6-a0a66c7f072c"
+      ],
+      "description": "Messages without the word task get an AI answer sent back to the same Telegram chat"
+    }
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3c05194c6f66870d0875ff85f4f47dcd601c277516379b2599ab455a7bcb2f30"
+  }
+}

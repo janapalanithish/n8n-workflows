@@ -1,0 +1,1035 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "hm1",
+              "leftValue": "={{ $json.messages?.[0]?.from }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "2efe3fe9-12c7-423c-8eda-c98072bdb593",
+      "name": "Has Incoming Message",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        2032,
+        784
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.messages[0].type }}",
+              "rightValue": "audio",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "id": "337f4607-72c3-4248-afa0-17d4ef3ca1f7"
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "818beacc-c318-4062-b7a8-c6976fe2bba7",
+      "name": "Is Voice Message",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2320,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "media",
+        "operation": "mediaUrlGet",
+        "mediaGetId": "={{ $json.messages[0].audio.id }}"
+      },
+      "id": "a2a2b1f3-47ea-4925-9de3-7ea58010871a",
+      "name": "Get Voice URL",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        2768,
+        688
+      ],
+      "webhookId": "65876db9-7d06-4c34-936f-afe00f4c74e4",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "pkMhhz0hDMctCuqk",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "fde2074d-40c5-4955-a7d0-9f50ff5a52c1",
+      "name": "Download Voice",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2544,
+        528
+      ],
+      "credentials": {
+        "whatsAppApi": {
+          "id": "pkMhhz0hDMctCuqk",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "models/gemini-2.5-flash",
+          "cachedResultName": "Gemini 2.5 Flash"
+        },
+        "inputType": "binary",
+        "options": {}
+      },
+      "id": "652f1e2f-e45c-47a2-97a7-4d73707d3fa7",
+      "name": "Transcribe Voice",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        2768,
+        528
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "dLaQtgxYvMTHaHKR",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "v1",
+              "name": "text",
+              "value": "={{ $json.content.parts[0].text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "aa8d6f45-e416-4004-8f91-549fd80df593",
+      "name": "Voice Text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2992,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "t1",
+              "name": "text",
+              "value": "={{ $json.messages[0].text?.body || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "570ff4cb-c199-4d93-9555-4ffa8ae713c5",
+      "name": "Typed Text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2992,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.text.toLowerCase() }}",
+                    "rightValue": "\\b(delete|remove)\\b",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  },
+                  {
+                    "leftValue": "={{ $json.text }}",
+                    "rightValue": "task",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Delete task"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.text }}",
+                    "rightValue": "task",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Create task"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "fallbackOutput": "extra",
+          "ignoreCase": true,
+          "renameFallbackOutput": "Question"
+        }
+      },
+      "id": "e759ecb7-7bde-457f-9dd6-1a4035d2d1b4",
+      "name": "Route By Intent",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        3216,
+        1088
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1",
+              "name": "title",
+              "value": "={{ $json.text.replace(/\\b(please|can you|delete|remove|the|my|tasks?|named|called|titled|with|title|from ticktick)\\b/gi, \" \").replace(/[\"'“”:.,!?]/g, \" \").replace(/\\s+/g, \" \").trim() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1442abc2-4ee2-4dda-9c4e-c67ea7cb5804",
+      "name": "Extract Delete Title",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2848,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.ticktick.com/open/v1/project",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "options": {}
+      },
+      "id": "56162e72-c5cf-42bf-bd00-576165415250",
+      "name": "Get Projects",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3072,
+        912
+      ],
+      "credentials": {
+        "oAuth2Api": {
+          "id": "vX58c4Oh4UtPIQ87",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Inbox is not returned by the project list, so add it first\nconst ids = ['inbox133110492'];\nfor (const item of $input.all()) {\n  const id = item.json.id;\n  if (id && !ids.includes(id)) ids.push(id);\n}\nreturn ids.map(projectId => ({ json: { projectId } }));"
+      },
+      "id": "7322b541-eea5-4fa8-ab4e-01adeb1a8011",
+      "name": "Build Project List",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3296,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.ticktick.com/open/v1/project/{{ $json.projectId }}/data",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "options": {}
+      },
+      "id": "0c11a875-bb3e-4e20-a769-caa1267158f3",
+      "name": "Get Project Tasks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3520,
+        912
+      ],
+      "credentials": {
+        "oAuth2Api": {
+          "id": "vX58c4Oh4UtPIQ87",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const norm = s => String(s || '').toLowerCase().replace(/\\s+/g, ' ').trim();\nconst wanted = norm($('Extract Delete Title').first().json.title);\nconst tasks = $input.all().flatMap(i => i.json.tasks || []);\n// Exact title match first; otherwise accept a single partial match\nlet matches = wanted ? tasks.filter(t => norm(t.title) === wanted) : [];\nlet candidates = [];\nif (!matches.length && wanted) {\n  const partial = tasks.filter(t => norm(t.title).includes(wanted));\n  if (partial.length === 1) matches = partial;\n  else candidates = partial.map(t => t.title).slice(0, 10);\n}\nif (!matches.length) {\n  return [{ json: { found: false, wanted, candidates: candidates.join(', ') } }];\n}\nreturn matches.map(t => ({ json: { found: true, id: t.id, projectId: t.projectId, title: t.title } }));"
+      },
+      "id": "1d493f5c-cee8-4a24-b5ca-ec54ee570fae",
+      "name": "Find Matching Tasks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3744,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.found }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "94e126f7-d661-4171-bbde-2754f54c7991",
+      "name": "Task Found",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3968,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "=https://api.ticktick.com/open/v1/project/{{ $json.projectId }}/task/{{ $json.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "options": {}
+      },
+      "id": "4f8df926-afe8-4960-94ea-368b714cd5b5",
+      "name": "Delete TickTick Task",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        4192,
+        816
+      ],
+      "credentials": {
+        "oAuth2Api": {
+          "id": "vX58c4Oh4UtPIQ87",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').first().json.messages[0].from }}",
+        "textBody": "=Deleted from TickTick: {{ $('Find Matching Tasks').item.json.title }}",
+        "additionalFields": {}
+      },
+      "id": "bf4121e8-bb69-4555-b3c4-e59390da6071",
+      "name": "Send Delete Confirmation",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        4416,
+        816
+      ],
+      "webhookId": "b676c0d2-0148-4eda-8a1e-ef2bd1275653",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "VTI5t5ucPNtqQ4eR",
+          "name": "WhatsApp account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').first().json.messages[0].from }}",
+        "textBody": "={{ $json.candidates ? \"Several tasks match \\\"\" + $json.wanted + \"\\\": \" + $json.candidates + \". Send the full title to delete one.\" : \"No TickTick task titled \\\"\" + $json.wanted + \"\\\" was found.\" }}",
+        "additionalFields": {}
+      },
+      "id": "212d0f3a-5c16-49dd-93ed-b8caf7487f79",
+      "name": "Send Not Found",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        4192,
+        1008
+      ],
+      "webhookId": "ee28a3f5-901a-43b1-a035-e6d5c6e29837",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "VTI5t5ucPNtqQ4eR",
+          "name": "WhatsApp account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "options": {
+          "responseFormat": "text",
+          "temperature": 0
+        }
+      },
+      "id": "219bbdef-c5db-4464-803e-90d5f055614f",
+      "name": "OpenRouter Extract Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        2928,
+        656
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "id": "Vj0TAUubibowgHpm",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=You turn a short task or reminder message into a calendar event. The current date and time is {{ $now.setZone('Asia/Kolkata').toISO() }} (timezone Asia/Kolkata, UTC+05:30). Resolve relative dates like \"tomorrow\" or \"next Monday\" from that. Reply with JSON only, exactly: {\"title\": string, \"start\": string, \"end\": string, \"projectId\": string, \"description\": string}. projectId: the project ID if the message mentions one (e.g. \"Project ID abc123\" gives \"abc123\"), otherwise an empty string. Treat misspellings like \"tody\" as \"today\". title: a short, clear event title. start and end: ISO 8601 with the +05:30 offset, e.g. 2026-11-27T15:00:00+05:30. If no time is given use 09:00. If no end or duration is given, end is 1 hour after start. If no date is given use today if the time is still ahead, otherwise tomorrow. description: the original message text."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "b4bd840f-5b23-4170-8ae4-d723167e1729",
+      "name": "Extract Event Details",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        3216,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "p1",
+              "name": "title",
+              "value": "={{ JSON.parse($json.text.replace(/```(json)?/g, '').trim()).title }}",
+              "type": "string"
+            },
+            {
+              "id": "p2",
+              "name": "start",
+              "value": "={{ JSON.parse($json.text.replace(/```(json)?/g, '').trim()).start }}",
+              "type": "string"
+            },
+            {
+              "id": "p3",
+              "name": "end",
+              "value": "={{ JSON.parse($json.text.replace(/```(json)?/g, '').trim()).end }}",
+              "type": "string"
+            },
+            {
+              "id": "p4",
+              "name": "description",
+              "value": "={{ JSON.parse($json.text.replace(/```(json)?/g, '').trim()).description }}",
+              "type": "string"
+            },
+            {
+              "id": "p5",
+              "name": "projectId",
+              "value": "={{ JSON.parse($json.text.replace(/```(json)?/g, '').trim()).projectId || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "916906bf-c7f0-447f-8a05-495a28574e4c",
+      "name": "Parse Event Details",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2848,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.ticktick.com/open/v1/task",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify(Object.assign({ title: $json.title, content: $json.description, isAllDay: false, startDate: DateTime.fromISO($json.start).toUTC().toFormat(\"yyyy-MM-dd'T'HH:mm:ss'+0000'\"), dueDate: DateTime.fromISO($json.end).toUTC().toFormat(\"yyyy-MM-dd'T'HH:mm:ss'+0000'\"), timeZone: 'Asia/Kolkata' }, /^[0-9a-f]{24}$/i.test(String($json.projectId || '').trim()) ? { projectId: String($json.projectId).trim() } : {})) }}",
+        "options": {}
+      },
+      "id": "153d9971-1377-4afe-b1b7-d9cbc24afee8",
+      "name": "Create TickTick Task",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3424,
+        720
+      ],
+      "credentials": {
+        "oAuth2Api": {
+          "id": "vX58c4Oh4UtPIQ87",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').first().json.messages[0].from }}",
+        "textBody": "=Task added to TickTick: {{ $('Parse Event Details').item.json.title }}\nWhen: {{ DateTime.fromISO($('Parse Event Details').item.json.start).setZone('Asia/Kolkata').toFormat('ccc, d LLL yyyy, h:mm a') }}",
+        "additionalFields": {}
+      },
+      "id": "7f388eaa-fe91-4ea4-b4e0-3c64f19067c2",
+      "name": "Send Confirmation",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        3296,
+        528
+      ],
+      "webhookId": "aa81c572-3a58-4476-bcff-72f493e8f378",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "VTI5t5ucPNtqQ4eR",
+          "name": "WhatsApp account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-6.2-sol",
+        "options": {
+          "maxTokens": 1000
+        }
+      },
+      "id": "1c3769ce-fda8-47a6-8196-2a8e0f2b5842",
+      "name": "OpenRouter Answer Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        2928,
+        848
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "id": "Vj0TAUubibowgHpm",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a helpful personal assistant replying in a WhatsApp chat. Answer the user's question or doubt clearly and concisely in plain text (no markdown tables). Keep answers under 3000 characters."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "bf43b334-83d3-4c6f-a002-6f32912a15e4",
+      "name": "Answer Question",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2848,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').first().json.messages[0].from }}",
+        "textBody": "={{ $json.text }}",
+        "additionalFields": {}
+      },
+      "id": "c467f8e4-fbef-485a-adc7-6536ec60b1ad",
+      "name": "Send Answer",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        3200,
+        624
+      ],
+      "webhookId": "3cf15849-82cb-4dd6-9ff3-4759aaa398ad",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "VTI5t5ucPNtqQ4eR",
+          "name": "WhatsApp account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        1472,
+        736
+      ],
+      "id": "4e2daf10-ab47-46b1-9e9a-d2aa23880439",
+      "name": "WhatsApp Trigger",
+      "webhookId": "6df2fcaf-f44d-4e51-bda8-0270c8488f5a",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "lR2hGeUiYqn8RaJF",
+          "name": "WhatsApp OAuth account 2"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Has Incoming Message": {
+      "main": [
+        [
+          {
+            "node": "Is Voice Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Voice Message": {
+      "main": [
+        [
+          {
+            "node": "Get Voice URL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Typed Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Voice URL": {
+      "main": [
+        [
+          {
+            "node": "Download Voice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Voice": {
+      "main": [
+        [
+          {
+            "node": "Transcribe Voice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe Voice": {
+      "main": [
+        [
+          {
+            "node": "Voice Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voice Text": {
+      "main": [
+        [
+          {
+            "node": "Route By Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Typed Text": {
+      "main": [
+        [
+          {
+            "node": "Route By Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route By Intent": {
+      "main": [
+        [
+          {
+            "node": "Extract Delete Title",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract Event Details",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Answer Question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Delete Title": {
+      "main": [
+        [
+          {
+            "node": "Get Projects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Projects": {
+      "main": [
+        [
+          {
+            "node": "Build Project List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Project List": {
+      "main": [
+        [
+          {
+            "node": "Get Project Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Project Tasks": {
+      "main": [
+        [
+          {
+            "node": "Find Matching Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Matching Tasks": {
+      "main": [
+        [
+          {
+            "node": "Task Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Task Found": {
+      "main": [
+        [
+          {
+            "node": "Delete TickTick Task",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete TickTick Task": {
+      "main": [
+        [
+          {
+            "node": "Send Delete Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Extract Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Extract Event Details",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Event Details": {
+      "main": [
+        [
+          {
+            "node": "Parse Event Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Event Details": {
+      "main": [
+        [
+          {
+            "node": "Create TickTick Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create TickTick Task": {
+      "main": [
+        [
+          {
+            "node": "Send Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Answer Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Answer Question",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer Question": {
+      "main": [
+        [
+          {
+            "node": "Send Answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "Has Incoming Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "nodeGroups": [
+    {
+      "id": "b6467d32-d033-4e0e-86a0-c4ad0fc46a9f",
+      "name": "Understand the message",
+      "nodeIds": [
+        "2efe3fe9-12c7-423c-8eda-c98072bdb593",
+        "818beacc-c318-4062-b7a8-c6976fe2bba7",
+        "a2a2b1f3-47ea-4925-9de3-7ea58010871a",
+        "fde2074d-40c5-4955-a7d0-9f50ff5a52c1",
+        "652f1e2f-e45c-47a2-97a7-4d73707d3fa7",
+        "aa8d6f45-e416-4004-8f91-549fd80df593",
+        "570ff4cb-c199-4d93-9555-4ffa8ae713c5",
+        "e759ecb7-7bde-457f-9dd6-1a4035d2d1b4"
+      ],
+      "description": "Turns a typed or spoken WhatsApp message into text, then routes it: delete task, create task, or a question"
+    },
+    {
+      "id": "4811d3ea-0b3f-4562-8cf4-0c3e9b44ca33",
+      "name": "Remove a task",
+      "nodeIds": [
+        "1442abc2-4ee2-4dda-9c4e-c67ea7cb5804",
+        "56162e72-c5cf-42bf-bd00-576165415250",
+        "7322b541-eea5-4fa8-ab4e-01adeb1a8011",
+        "0c11a875-bb3e-4e20-a769-caa1267158f3",
+        "1d493f5c-cee8-4a24-b5ca-ec54ee570fae",
+        "94e126f7-d661-4171-bbde-2754f54c7991",
+        "4f8df926-afe8-4960-94ea-368b714cd5b5",
+        "bf4121e8-bb69-4555-b3c4-e59390da6071",
+        "212d0f3a-5c16-49dd-93ed-b8caf7487f79"
+      ],
+      "description": "Messages with delete and task: finds the task by title across all lists, deletes it, and replies in the same chat"
+    },
+    {
+      "id": "ea0a4988-d117-4eee-8012-6c986c17274d",
+      "name": "Add task and confirm",
+      "nodeIds": [
+        "219bbdef-c5db-4464-803e-90d5f055614f",
+        "b4bd840f-5b23-4170-8ae4-d723167e1729",
+        "916906bf-c7f0-447f-8a05-495a28574e4c",
+        "153d9971-1377-4afe-b1b7-d9cbc24afee8",
+        "7f388eaa-fe91-4ea4-b4e0-3c64f19067c2"
+      ],
+      "description": "Works out the task title and due time, adds it to TickTick, then confirms in the same chat"
+    },
+    {
+      "id": "8cedb066-ceb0-4e3f-974a-c65db70bbca1",
+      "name": "Answer the question",
+      "nodeIds": [
+        "1c3769ce-fda8-47a6-8196-2a8e0f2b5842",
+        "bf43b334-83d3-4c6f-a002-6f32912a15e4",
+        "c467f8e4-fbef-485a-adc7-6536ec60b1ad"
+      ],
+      "description": "Messages without the word task get an AI answer sent back to the same WhatsApp chat"
+    }
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3c05194c6f66870d0875ff85f4f47dcd601c277516379b2599ab455a7bcb2f30"
+  }
+}
